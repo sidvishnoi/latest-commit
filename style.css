@@ -332,10 +332,27 @@ svg.dots {
 	font-style: normal;
 }
 
-.age {
+.when {
 	grid-area: age;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+}
+
+.compare {
+	font-size: var(--text-small);
+	color: var(--text-muted);
+	text-decoration: underline dotted;
+	text-underline-offset: 3px;
+}
+
+.compare:hover,
+.compare:focus-visible {
+	color: var(--accent);
+}
+
+.age {
 	padding-top: 0.0625rem;
-	text-align: right;
 	font-size: 1rem;
 	font-weight: 700;
 	color: var(--text-muted);
@@ -767,9 +784,13 @@ footer {
 		margin-right: -0.75rem;
 	}
 
-	.age {
+	.when {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: baseline;
+		align-content: start;
+		column-gap: 0.75rem;
 		padding-top: 0.375rem;
-		text-align: left;
 	}
 }
 

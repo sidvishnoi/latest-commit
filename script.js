@@ -645,8 +645,8 @@ class Tracker {
 	preferences = BrowserStorage.loadPreferences();
 	previousVisitAt = BrowserStorage.loadPreviousVisit(this.preferences.lastViewedAt);
 
-	/** @type {Set<string>} */
-	modifiedLinkIds = new Set();
+	/** @type {Map<string, string>} link id to the commit last seen before it changed */
+	modifiedLinks = new Map();
 
 	/** @type {Map<string, Promise<void>>} */
 	pendingRefreshes = new Map();
@@ -667,7 +667,7 @@ class Tracker {
 		for (const link of this.links) {
 			const sha = this.snapshots[link.id]?.sha;
 			if (sha && sha !== link.seenSha) {
-				this.modifiedLinkIds.add(link.id);
+				this.modifiedLinks.set(link.id, link.seenSha ?? "");
 			}
 		}
 	}
@@ -734,7 +734,7 @@ class Tracker {
 		const index = this.links.indexOf(link);
 		this.links.splice(index, 1);
 		delete this.snapshots[link.id];
-		this.modifiedLinkIds.delete(link.id);
+		this.modifiedLinks.delete(link.id);
 		this.scheduleSave();
 	}
 
@@ -769,8 +769,8 @@ class Tracker {
 		if (nextSnapshot.sha && nextSnapshot.sha !== previousSnapshot?.sha) {
 			if (!link.seenSha) {
 				link.seenSha = nextSnapshot.sha;
-			} else if (nextSnapshot.sha !== link.seenSha) {
-				this.modifiedLinkIds.add(link.id);
+			} else if (nextSnapshot.sha !== link.seenSha && !this.modifiedLinks.has(link.id)) {
+				this.modifiedLinks.set(link.id, link.seenSha);
 			}
 		}
 
@@ -956,7 +956,7 @@ class LinkList {
 		// only rows being added, removed or moved are worth animating
 		const layout = this.#tracker
 			.sortedLinks()
-			.map((link) => `${link.id} ${this.#tracker.modifiedLinkIds.has(link.id)}`)
+			.map((link) => `${link.id} ${this.#tracker.modifiedLinks.has(link.id)}`)
 			.join();
 		const changed = this.#renderedLayout !== undefined && layout !== this.#renderedLayout;
 		this.#renderedLayout = layout;
@@ -981,6 +981,7 @@ class LinkList {
 
 		const linkId = `link-${link.id}`;
 		$(".link", row).id = linkId;
+		$(".compare", row).setAttribute("aria-describedby", linkId);
 		$(".refresh", row).setAttribute("aria-labelledby", `refresh-label ${linkId}`);
 		$(".more-button", row).setAttribute("aria-labelledby", `more-label ${linkId}`);
 		$(".menu", row).id = `menu-${link.id}`;
@@ -1025,6 +1026,13 @@ class LinkList {
 		}
 
 		setText($(".message", row), snapshot?.message ?? "");
+
+		const compare = $("a.compare", row);
+		const baseSha = this.#tracker.modifiedLinks.get(link.id);
+		compare.hidden = !baseSha || !snapshot?.sha || baseSha === snapshot.sha;
+		if (!compare.hidden) {
+			compare.href = `https://github.com/${name}/compare/${baseSha}...${snapshot?.sha}`;
+		}
 
 		const age = $(".age", row);
 		const committedAt = Date.parse(snapshot?.committedAt ?? "");
@@ -1096,7 +1104,7 @@ class LinkList {
 	 */
 	#renderSection(section, sortedLinks, isModified) {
 		const container = $(`${section} .rows`);
-		const links = sortedLinks.filter((link) => this.#tracker.modifiedLinkIds.has(link.id) === isModified);
+		const links = sortedLinks.filter((link) => this.#tracker.modifiedLinks.has(link.id) === isModified);
 		links.forEach((link, index) => {
 			const row = this.#rows.get(link.id) ?? this.#createRow(link);
 			this.#updateRow(row, link);
