@@ -1,5 +1,5 @@
 // @ts-check
-/** @import { FetchResult, Link, Preferences, QuerySelector, Quota, Snapshot, SnapshotStatus, Target, TokenMode } from "./types" */
+/** @import { FetchResult, Link, Preferences, QuerySelector, Quota, Snapshot, SnapshotStatus, SortOrder, Target, TokenMode } from "./types" */
 
 const CONFIG = {
 	apiBaseUrl: "https://api.github.com",
@@ -224,6 +224,9 @@ const LinkUrl = {
 	repoKey: (target) => `${target.owner}/${target.repo}`.toLowerCase(),
 
 	/** @param {Target} target */
+	displayPath: (target) => target.path ?? target.segments?.join("/") ?? "",
+
+	/** @param {Target} target */
 	targetKey(target) {
 		if (target.segments) {
 			return `${LinkUrl.repoKey(target)}@?${target.segments.join("/")}`;
@@ -325,8 +328,10 @@ class BrowserStorage {
 	static loadPreferences() {
 		const stored = BrowserStorage.loadJson(STORAGE_KEYS.preferences);
 		const mode = stored?.tokenMode;
+		const sortOrder = stored?.sortOrder;
 		return {
 			tokenMode: BrowserStorage.isPersistentTokenMode(mode) ? mode : "memory",
+			sortOrder: sortOrder === "commit" || sortOrder === "name" ? sortOrder : "added",
 			lastViewedAt: typeof stored?.lastViewedAt === "number" ? stored.lastViewedAt : undefined,
 		};
 	}
@@ -709,18 +714,28 @@ class Tracker {
 		this.scheduleSave();
 	}
 
-	/**
-	 * @param {Link} link
-	 * @returns {Link | undefined} the neighbour that takes its place
-	 */
+	/** @returns {Link[]} the links in the chosen order, leaving the stored order alone */
+	sortedLinks() {
+		const { sortOrder } = this.preferences;
+		if (sortOrder === "added") return this.links;
+
+		/** @param {Link} link */
+		const committedAt = (link) => Date.parse(this.snapshots[link.id]?.committedAt ?? "") || 0;
+		/** @param {Link} link */
+		const name = ({ target }) => `${LinkUrl.repoKey(target)}/${LinkUrl.displayPath(target)}`;
+
+		return this.links.toSorted(
+			sortOrder === "commit" ? (a, b) => committedAt(b) - committedAt(a) : (a, b) => name(a).localeCompare(name(b)),
+		);
+	}
+
+	/** @param {Link} link */
 	removeLink(link) {
 		const index = this.links.indexOf(link);
 		this.links.splice(index, 1);
 		delete this.snapshots[link.id];
 		this.modifiedLinkIds.delete(link.id);
 		this.scheduleSave();
-
-		return this.links[index] ?? this.links[index - 1];
 	}
 
 	/**
@@ -913,6 +928,14 @@ class LinkList {
 			}
 		});
 
+		const sortSelect = $("select#sort");
+		sortSelect.value = tracker.preferences.sortOrder;
+		sortSelect.addEventListener("change", () => {
+			tracker.preferences.sortOrder = /** @type {SortOrder} */ (sortSelect.value);
+			tracker.savePreferences();
+			this.render();
+		});
+
 		$("button#refresh-all").addEventListener("click", () => this.#refreshAndAnnounce(tracker.links.slice()));
 	}
 
@@ -931,7 +954,10 @@ class LinkList {
 		};
 
 		// only rows being added, removed or moved are worth animating
-		const layout = this.#tracker.links.map((link) => `${link.id} ${this.#tracker.modifiedLinkIds.has(link.id)}`).join();
+		const layout = this.#tracker
+			.sortedLinks()
+			.map((link) => `${link.id} ${this.#tracker.modifiedLinkIds.has(link.id)}`)
+			.join();
 		const changed = this.#renderedLayout !== undefined && layout !== this.#renderedLayout;
 		this.#renderedLayout = layout;
 
@@ -979,7 +1005,7 @@ class LinkList {
 		$("a.link", row).href = link.url;
 		setText($(".repo", row), name);
 		setText($(".ref", row), target.ref ? ` (${target.ref})` : "");
-		const path = target.path ?? target.segments?.join("/");
+		const path = LinkUrl.displayPath(target);
 		setText($(".path", row), path ? ` · ${path}` : "");
 
 		// a new commit has to be on screen again before it counts as seen
@@ -1053,8 +1079,9 @@ class LinkList {
 			this.#rows.delete(id);
 		}
 
-		this.#renderSection("#modified", true);
-		this.#renderSection("#unchanged", false);
+		const links = this.#tracker.sortedLinks();
+		this.#renderSection("#modified", links, true);
+		this.#renderSection("#unchanged", links, false);
 
 		// moving a row in the DOM drops focus
 		if (focused?.isConnected && document.activeElement !== focused) {
@@ -1064,11 +1091,12 @@ class LinkList {
 
 	/**
 	 * @param {"#modified" | "#unchanged"} section
+	 * @param {Link[]} sortedLinks
 	 * @param {boolean} isModified
 	 */
-	#renderSection(section, isModified) {
+	#renderSection(section, sortedLinks, isModified) {
 		const container = $(`${section} .rows`);
-		const links = this.#tracker.links.filter((link) => this.#tracker.modifiedLinkIds.has(link.id) === isModified);
+		const links = sortedLinks.filter((link) => this.#tracker.modifiedLinkIds.has(link.id) === isModified);
 		links.forEach((link, index) => {
 			const row = this.#rows.get(link.id) ?? this.#createRow(link);
 			this.#updateRow(row, link);
@@ -1147,10 +1175,14 @@ class LinkList {
 
 	/** @param {Link} link */
 	#removeLink(link) {
-		const neighbour = this.#tracker.removeLink(link);
+		// focus moves to whichever row is next on screen
+		const rows = [...document.querySelectorAll("li.row")];
+		const index = rows.indexOf(/** @type {HTMLLIElement} */ (this.#rows.get(link.id)));
+		const neighbour = rows[index + 1] ?? rows[index - 1];
+		this.#tracker.removeLink(link);
 		this.render();
 		if (neighbour) {
-			$(".more-button", this.#rows.get(neighbour.id)).focus();
+			$(".more-button", neighbour).focus();
 		} else {
 			this.#onEmptied();
 		}

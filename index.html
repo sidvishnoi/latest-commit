@@ -34,6 +34,15 @@
 
 			<div class="toolbar" hidden>
 				<span id="last-viewed"></span>
+				<label class="sort" title="Sort links">
+					<svg class="stroked sort-icon" aria-hidden="true"><use href="icons.svg#sort" /></svg>
+					<span class="sr-only">Sort links by</span>
+					<select id="sort">
+						<option value="added">Order added</option>
+						<option value="commit">Latest commit</option>
+						<option value="name">Repo name (A–Z)</option>
+					</select>
+				</label>
 				<button type="button" id="refresh-all" class="text-button">
 					<svg class="stroked refresh-all-icon" aria-hidden="true"><use href="icons.svg#refresh" /></svg>
 					Refresh all

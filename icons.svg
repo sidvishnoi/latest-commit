@@ -3,6 +3,10 @@
 		<path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" />
 	</symbol>
 
+	<symbol id="sort" viewBox="0 0 24 24">
+		<path d="M7 4v16m-4-4 4 4 4-4M17 20V4m-4 4 4-4 4 4" />
+	</symbol>
+
 	<symbol id="more" viewBox="0 0 24 24">
 		<circle cx="5" cy="12" r="1.8" />
 		<circle cx="12" cy="12" r="1.8" />

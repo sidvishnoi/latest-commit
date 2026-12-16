@@ -33,7 +33,9 @@ export type Quota = { limit: number; remaining: number; resetAt: number }; // re
 
 export type TokenMode = "memory" | "session" | "local";
 
-export type Preferences = { tokenMode: TokenMode; lastViewedAt?: number };
+export type SortOrder = "added" | "commit" | "name";
+
+export type Preferences = { tokenMode: TokenMode; sortOrder: SortOrder; lastViewedAt?: number };
 
 export type FetchResult =
 	| { kind: "ok"; commit: Commit }
