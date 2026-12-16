@@ -1,5 +1,7 @@
 {
-  "arrowParens": "avoid",
-  "singleQuote": false,
-  "trailingComma": "all"
+	"arrowParens": "always",
+	"printWidth": 120,
+	"singleQuote": false,
+	"trailingComma": "all",
+	"useTabs": true
 }

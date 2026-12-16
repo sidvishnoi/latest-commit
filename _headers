@@ -1,0 +1,19 @@
+/*
+  # Netlify joins repeated headers into a list of policies, each enforced on its own
+  # so every fetch directive has to stay on the line with default-src
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://api.github.com
+  Content-Security-Policy: base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: require-trusted-types-for 'script'; trusted-types 'none'
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Permissions-Policy: camera=(), geolocation=(), microphone=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+
+# filenames are not hashed, so keep max-age short
+/script.js
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+
+/style.css
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400

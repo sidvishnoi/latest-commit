@@ -1,14 +1,34 @@
 # Latest Commit
 
-Track changes at specific GitHub URLs, without the need to visit them at GitHub every time. Data is saved locally in your browser.
+Track changes to files on GitHub. Paste GitHub links to see which have changed since your last visit.
 
-Demo: https://latestcommit.netlify.com
+**<https://latestcommit.netlify.app/>**
 
-Uses GitHub v3/v4 APIs. Vanilla JS (+ web components) + CSS + HTML (input validation FTW!). [jakearchibald/idb-keyval](https://github.com/jakearchibald/idb-keyval) for a light wrapper on IndexedDB.
-[hustcc/timeago.js](https://github.com/hustcc/timeago.js)</a> for displaying relative times.
+You can paste links to files, folders, repos, branches and raw URLs, one per line.
 
-## Options:
+## Watch a file, folder or branch
 
-- Add `?update` URL parameter to update data for all links.
-- Add `?auto=TIME` URL parameter to auto-update data every `TIME` seconds.
-- Click "Link to this item" button on any item, then share the URL.
+GitHub's Watch button covers whole repositories. Use this page to follow a smaller part, such as:
+
+- A spec or changelog file in a busy repository
+- One package's folder in a monorepo
+- A release or feature branch
+- A source file you copied or patched from a dependency
+
+## Questions
+
+### Do I need a GitHub account?
+
+No. GitHub allows 60 requests an hour without a token, and refreshing one link usually takes one.
+
+### Can I track private repositories?
+
+Yes, with a token that can read their contents. It also raises the limit to 5,000 requests an hour.
+
+### Is my data private?
+
+Your links stay in your browser, which talks to GitHub directly. A token is kept only until you reload, unless you choose otherwise.
+
+### Will I get notifications?
+
+No, you have to open the page.

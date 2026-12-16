@@ -1,103 +1,218 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>
-      Latest Commit : Track GitHub URLs
-    </title>
-    <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css?family=Inconsolata&display=swap" rel="stylesheet">
-    <meta name="description" content=
-    "Track changes at specific GitHub URLs, without the need to visit them at GitHub every time. Your data is saved locally in your browser. Uses GitHub v3/v4 APIs. Made by Sid Vishnoi.">
-  </head>
-  <body>
-    <div id="limit"></div>
-    <form action="#" id="form" name="form">
-      <h1>
-        Latest Commit
-      </h1>
-      <p>
-        Track changes at specific GitHub URLs. See options below.
-      </p><label for="input">Enter a GitHub URL</label> <input id="input" name=
-      "input" type="url" placeholder=
-      "https://github.com/sidvishnoi/latest-commit/tree/master/script.js"
-      pattern=
-      "https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/(?:tree|blob)\/([\w.-]+)\/(.+)"
-      spellcheck="false" required=""> <button>Submit</button>
-    </form>
-    <ul id="items"></ul>
-    <footer>
-      <p class="credits">
-        Made with 💖 by Sid Vishnoi<br>
-        <a href=
-        "https://github.com/sidvishnoi/latest-commit">https://github.com/sidvishnoi/latest-commit</a>
-      </p>
-      <hr>
-      <p>
-        Track changes at specific GitHub URLs, without the need to visit them
-        at GitHub every time. Data is saved locally in your browser.
-      </p>
-      <p>
-        Uses GitHub v3/v4 APIs. Vanilla JS (+ web components) + CSS + HTML
-        (input validation FTW!). <a href=
-        "https://github.com/jakearchibald/idb-keyval">jakearchibald/idb-keyval</a>
-        for a light wrapper on IndexedDB. <a href=
-        "https://github.com/hustcc/timeago.js">hustcc/timeago.js</a> for
-        displaying relative times.
-      </p>
-      <h3>
-        Options:
-      </h3>
-      <p>
-        👉 Add <code>?update</code> URL parameter to update data for all links.
-      </p>
-      <p>
-        👉 Add <code>?auto=TIME</code> URL parameter to auto-update data every
-        <code>TIME</code> seconds.
-      </p>
-      <p>
-        👉 Click "Link to this item" button on any item, then share the URL.
-      </p>
-      <form id="token" name="token">
-        <p>
-          You can opt-in to use GitHub v4 API (GraphQL based). You'll get 5000
-          requests limit, instead of 60 if you add a <a href=
-          "https://github.com/settings/tokens/new">Personal access token</a>.
-          The token will be stored in your browser's localStorage for future
-          visits and not shared anywhere outside.
-        </p><input name="token" type="password" placeholder=
-        "GitHub Personal access token for v4 API" pattern="(^[a-z0-9]{40}$|)">
-        <button>Save Token</button>
-      </form>
-      <hr>
-      <details>
-        <summary>
-          Notes:
-        </summary>
-        <pre id="logs"></pre>
-      </details>
-    </footer>
-    <template id="item-template">
-      <h2>
-        <a href="URL"><span>OWNER/REPO</span> (<span>BRANCH</span>):
-        <span>PATH</span></a>
-      </h2>
-      <p>
-        <a href="COMMIT_URL"><code>COMMIT_SHA1</code></a>:
-        <span>COMMIT_MESSAGE</span>
-      </p>
-      <p>
-        <time>COMMIT_TIME</time>
-      </p>
-      <div class="buttons">
-        <button class="remove" title="Remove item">❌</button> <button class=
-        "refresh" title="Refresh data">🔃</button> <button class="self-link"
-        title="Link to this item">#️⃣</button>
-      </div>
-    </template>
-    <script src="vendor.js"></script> 
-    <script src="script.js"></script>
-  </body>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="light dark" />
+		<title>Latest Commit: track changes to GitHub files, folders and repos</title>
+		<meta
+			name="description"
+			content="See the latest commit for any GitHub file, folder, branch or repo on one page, and spot what changed since your last visit. No sign-up needed."
+		/>
+		<link rel="canonical" href="https://latestcommit.netlify.app/" />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Latest Commit" />
+		<meta property="og:title" content="Latest Commit: track changes to GitHub files, folders and repos" />
+		<meta
+			property="og:description"
+			content="See the latest commit for any GitHub file, folder, branch or repo on one page, and spot what changed since your last visit. No sign-up needed."
+		/>
+		<meta property="og:url" content="https://latestcommit.netlify.app/" />
+		<meta name="twitter:card" content="summary" />
+		<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+		<link rel="stylesheet" href="style.css" />
+		<script type="module" src="script.js"></script>
+	</head>
+	<body>
+		<main>
+			<h1>Track changes to files on GitHub</h1>
+			<p class="intro">Paste GitHub links to see which have changed since your last visit.</p>
+
+			<div id="banner" class="banner" role="alert" hidden>
+				<strong></strong> <span></span> <button type="button" id="banner-token">Add a token</button>
+			</div>
+
+			<div class="toolbar" hidden>
+				<span id="last-viewed"></span>
+				<button type="button" id="refresh-all" class="text-button">
+					<svg class="stroked refresh-all-icon" aria-hidden="true"><use href="icons.svg#refresh" /></svg>
+					Refresh all
+				</button>
+			</div>
+
+			<section id="modified" aria-labelledby="modified-heading" hidden>
+				<h2 id="modified-heading" class="section-head">Changed since your last visit</h2>
+				<ul class="rows" role="list"></ul>
+			</section>
+			<section id="unchanged" aria-labelledby="unchanged-heading" hidden>
+				<h2 id="unchanged-heading" class="section-head">No changes since your last visit</h2>
+				<ul class="rows" role="list"></ul>
+			</section>
+
+			<form id="add" class="add">
+				<h2 class="section-head"><label for="add-url">Track a link</label></h2>
+				<div class="field-row">
+					<input
+						id="add-url"
+						class="monospace"
+						type="text"
+						spellcheck="false"
+						autocapitalize="off"
+						autocomplete="off"
+						placeholder="https://github.com/owner/repo/blob/main/path/to/file"
+						aria-describedby="add-hint"
+					/>
+					<button type="submit" class="primary">Track</button>
+				</div>
+				<p id="add-hint" class="hint">Files, folders, repos, branches and raw URLs. Paste several lines to add many.</p>
+				<div role="status"><ul id="add-results" class="results"></ul></div>
+			</form>
+
+			<div id="empty" hidden>
+				<p>No links yet. Paste a GitHub URL above and its latest commit shows up here. For example:</p>
+				<ul class="monospace">
+					<li>https://github.com/sidvishnoi/latest-commit</li>
+					<li>https://github.com/w3c/spec-prod/blob/main/action.yml</li>
+					<li>https://github.com/sveltejs/kit/tree/main/packages/adapter-static</li>
+				</ul>
+			</div>
+			<span id="refresh-label" hidden>Refresh</span>
+			<span id="more-label" hidden>More actions for</span>
+			<p id="announcer" class="sr-only" role="status"></p>
+			<div class="token">
+				<span><span id="token-caption">GitHub token</span> <span id="token-note"></span></span>
+				<button type="button" id="token-open" aria-labelledby="token-open token-caption" aria-haspopup="dialog">
+					Add token
+				</button>
+				<span id="quota"></span>
+			</div>
+		</main>
+
+		<div class="about">
+			<div>
+				<h2>Watch a file, folder or branch</h2>
+				<p>GitHub's Watch button covers whole repositories. Use this page to follow a smaller part, such as:</p>
+				<ul>
+					<li>A spec or changelog file in a busy repository</li>
+					<li>One package's folder in a monorepo</li>
+					<li>A release or feature branch</li>
+					<li>A source file you copied or patched from a dependency</li>
+				</ul>
+			</div>
+			<div>
+				<h2>Questions</h2>
+				<h3>Do I need a GitHub account?</h3>
+				<p>No. GitHub allows 60 requests an hour without a token, and refreshing one link usually takes one.</p>
+				<h3>Can I track private repositories?</h3>
+				<p>Yes, with a token that can read their contents. It also raises the limit to 5,000 requests an hour.</p>
+				<h3>Is my data private?</h3>
+				<p>
+					Your links stay in your browser, which talks to GitHub directly. A token is kept only until you reload, unless
+					you choose otherwise.
+				</p>
+				<h3>Will I get notifications?</h3>
+				<p>No. Open the page to see what changed.</p>
+			</div>
+		</div>
+
+		<footer>
+			<span>Made with 💖 by <a href="https://sidvishnoi.com/?ref=latest-commit">Sid Vishnoi</a></span>
+			<a class="source" href="https://github.com/sidvishnoi/latest-commit">
+				<svg aria-hidden="true"><use href="icons.svg#github" /></svg>GitHub
+			</a>
+		</footer>
+
+		<dialog id="token-dialog" aria-labelledby="token-title">
+			<div class="dialog-body">
+				<form method="dialog" class="dialog-head">
+					<h2 id="token-title" class="section-head">GitHub token</h2>
+					<button class="icon-button" aria-label="Close">×</button>
+				</form>
+				<p class="hint">
+					Raises the limit from 60 to 5,000 requests an hour and lets you track private repos.
+					<a
+						href="https://github.com/settings/personal-access-tokens/new?name=Latest+commit&amp;description=Read+latest+commits+of+tracked+links+at+https%3A%2F%2Flatestcommit.netlify.app%2F&amp;contents=read"
+						target="_blank"
+						rel="noopener noreferrer"
+						>Get a token</a
+					>
+					with read access to contents, or
+					<a
+						href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens"
+						target="_blank"
+						rel="noopener noreferrer"
+						>learn how tokens work</a
+					>.
+				</p>
+
+				<form id="token-form">
+					<div class="token-field">
+						<label for="token-input" class="field-label">Token</label>
+						<div class="field-row">
+							<input
+								id="token-input"
+								type="password"
+								required
+								pattern="\s*(github_pat_[A-Za-z0-9_]+|gh[pousr]_[A-Za-z0-9_]+|[0-9a-f]{40})\s*"
+								title="A GitHub token starting with github_pat_ or ghp_"
+								autocomplete="off"
+								autocapitalize="off"
+								spellcheck="false"
+								placeholder="github_pat_…"
+								autofocus
+							/>
+							<button type="submit" id="token-use" class="primary">Use token</button>
+							<button type="button" id="token-clear" class="clear">Clear</button>
+						</div>
+					</div>
+					<div class="token-field">
+						<label for="token-mode" class="field-label">Storage</label>
+						<select id="token-mode">
+							<option value="memory">Until you reload</option>
+							<option value="session">Until you close the tab</option>
+							<option value="local">Remember on this device</option>
+						</select>
+					</div>
+					<p id="token-message" class="hint" role="status"></p>
+				</form>
+			</div>
+		</dialog>
+
+		<template id="row">
+			<li class="row">
+				<div class="row-details">
+					<h3 class="title">
+						<a class="link" target="_blank" rel="noopener noreferrer"
+							><span class="repo"></span><span class="ref"></span><span class="path"></span
+						></a>
+					</h3>
+					<div class="commit">
+						<a class="sha monospace" target="_blank" rel="noopener noreferrer"></a> <span class="message"></span>
+					</div>
+				</div>
+				<span class="age"></span>
+				<div class="actions">
+					<button type="button" class="icon-button refresh" data-action="refresh">
+						<svg class="stroked refresh-icon" aria-hidden="true"><use href="icons.svg#refresh" /></svg>
+					</button>
+					<div class="more">
+						<button type="button" class="icon-button more-button" aria-haspopup="menu">
+							<svg class="dots" aria-hidden="true"><use href="icons.svg#more" /></svg>
+						</button>
+						<div class="menu" role="menu" popover>
+							<button type="button" role="menuitem" data-action="share">
+								<svg class="stroked menu-icon" aria-hidden="true"><use href="icons.svg#copy" /></svg>
+								<span>Copy share link</span>
+							</button>
+							<button type="button" role="menuitem" data-action="remove" class="remove">
+								<svg class="stroked menu-icon" aria-hidden="true"><use href="icons.svg#trash" /></svg>
+								<span>Remove</span>
+							</button>
+						</div>
+					</div>
+				</div>
+				<p class="error" hidden><strong></strong> <span></span></p>
+			</li>
+		</template>
+	</body>
 </html>
