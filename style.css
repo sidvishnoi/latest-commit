@@ -145,21 +145,26 @@ h1 {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
+	justify-content: flex-end;
 	gap: 0.75rem;
 	margin-bottom: 0.5rem;
 }
 
 #last-viewed {
+	margin-right: auto;
 	font-size: var(--text-small);
 	color: var(--text-muted);
 }
 
-/* the auto margin keeps it beside Refresh all, at the right end */
 .sort {
 	position: relative;
 	display: flex;
 	align-items: center;
-	margin-left: auto;
+}
+
+/* sorting is within a section, so one of them needs two links */
+main:not(:has(.rows > :nth-child(2))) .sort {
+	display: none;
 }
 
 /* drawn over the select, so a click on it still opens the list */
