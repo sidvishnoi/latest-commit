@@ -1424,7 +1424,10 @@ class TokenDialog {
 		$("#token-clear").hidden = !token;
 		// a saved token has to be cleared before another can be typed
 		this.#tokenInput.readOnly = !!token;
-		this.#tokenInput.placeholder = token ? "Token saved" : "github_pat_…";
+		// only the type prefix, never any of the secret; legacy hex tokens have none
+		const prefix = token?.match(/^(github_pat_|gh[pousr]_)/)?.[0];
+		const savedText = prefix ? `${prefix}•••• saved` : "Token saved";
+		this.#tokenInput.placeholder = token ? savedText : "github_pat_…";
 	}
 
 	async #submit() {
